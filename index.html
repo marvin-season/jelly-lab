@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff9ef">
+  <title>Jelly Lab · 果冻实验室</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="jelly.js"></script>
+  <script defer src="demo.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>
+        <svg class="brand" viewBox="0 0 304 72" role="img" aria-label="Jelly Lab">
+          <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <g transform="rotate(-8 35 36)" stroke-width="3.5">
+              <path fill="#b699ff" d="M5 46Q9 28 17 17C23 9 48 9 54 18Q61 30 64 47C67 59 53 63 46 59Q35 66 24 59C14 64 2 57 5 46Z"/>
+              <path fill="#7851de" stroke="none" d="M7 46Q13 54 24 50Q34 56 46 51Q58 54 62 46C66 56 54 62 46 57Q35 64 24 57C13 62 4 55 7 46Z"/>
+              <path fill="none" stroke="white" stroke-width="4.5" d="M17 30Q19 22 25 21"/>
+              <path stroke-width="5.5" d="M26 36v3m18-3v3"/>
+              <path fill="none" stroke-width="2.8" d="M32 41q3 4 6 0"/>
+              <path stroke="#ffabc4" d="M19 43h3m26 0h3"/>
+            </g>
+            <g fill="none" stroke-width="3.7">
+              <path d="m51 8 2-5m6 10 6-5m-1 13 5-1"/>
+            </g>
+            <g fill="none" stroke-width="10.5" transform="translate(4 0) skewX(-4)">
+              <path d="M98 16v23c0 17-21 17-21 3"/>
+              <path stroke-width="8.4" d="M111 40h21c1-16-23-16-23 0 0 12 13 15 21 9"/>
+              <path d="M144 14v35m15-35v35M173 29l10 21m11-21-11 26q-4 10-12 7"/>
+              <path d="M212 15v35h15"/>
+              <path stroke-width="9" d="M257 30v20m-1-10c0-15-21-15-21 0s21 15 21 0Zm14-25v35m1-10c0-15 20-15 20 0s-20 15-20 0Z" transform="translate(4)"/>
+            </g>
+          </g>
+        </svg>
+        <span>果冻实验室</span>
+      </h1>
+      <p class="privacy">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2 3.5 5.5v6Q4 18 12 22q8-4 8.5-10.5v-6Z"/><path d="m8 12 3 3 5-6"/>
+        </svg>
+        图片仅在本地处理
+      </p>
+      <button id="demo" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.5"/>
+          <path d="m4 18 4-4 3 3 5-6 5 5"/>
+        </svg>
+        恢复示例
+      </button>
+    </header>
+
+    <div class="workspace">
+      <figure>
+        <div class="stage" id="stage">
+          <canvas id="jelly" aria-label="拖动图片，松手后回弹" hidden></canvas>
+          <button type="button" id="empty">选择图片开始体验</button>
+          <div class="drop-hint" aria-hidden="true">松开以载入图片</div>
+        </div>
+        <figcaption>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 14V5a1.8 1.8 0 0 1 3.6 0v7-3a1.8 1.8 0 0 1 3.6 0v3-2a1.8 1.8 0 0 1 3.6 0v3-1a1.7 1.7 0 0 1 3.4 0v3q0 6-7 6h-2q-3 0-5-3l-4-5c-1-2 1-3 3-1Z" transform="rotate(-16 12 12) translate(-1 0)"/>
+            <path d="M2 8 1 7m4-3-1-2m5 0 .5-1"/>
+          </svg>
+          <span id="message" role="status">按住图片拖一拖，松手看它回弹</span>
+        </figcaption>
+      </figure>
+
+      <section aria-labelledby="controls-title">
+        <div class="panel-top">
+          <h2 id="controls-title">手感调节</h2>
+          <button id="reset" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/>
+            </svg>
+            重置
+          </button>
+        </div>
+        <div class="control">
+          <label for="range">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9.5" stroke-dasharray="2.98 4.48"/>
+            </svg>
+            影响范围
+          </label>
+          <output for="range" id="range-value">50</output>
+          <input type="range" id="range" min="0" max="100" value="50">
+        </div>
+        <div class="control">
+          <label for="elasticity">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M1.5 12H4L7 4l4 16 4-16 4 13 1.5-5h2"/>
+            </svg>
+            弹性
+          </label>
+          <output for="elasticity" id="elasticity-value">65</output>
+          <input type="range" id="elasticity" min="0" max="100" value="65">
+        </div>
+        <div class="import">
+          <input type="file" id="file" accept="image/*" hidden>
+          <button id="upload" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 15V3m-5 5 5-5 5 5M3 15v3q0 3 3 3h12q3 0 3-3v-3"/>
+            </svg>
+            <span id="upload-text">上传图片</span>
+          </button>
+          <p>也可以直接拖入或粘贴图片</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
