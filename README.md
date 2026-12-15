@@ -1,6 +1,6 @@
 # Jelly Lab · 果冻实验室
 
-[在线体验](https://marvin-season.github.io/jelly-lab/) 或双击 `index.html`，按住果冻脸颊向外拖，松手看它弹回来。回弹途中可以再抓住另一处。拖拽和音效无需联网，浏览器首次提取主体需要加载约 16 MB 资源。
+[在线体验](https://marvin-season.github.io/jelly-lab/) 或双击 `index.html`，按住果冻脸颊向外拖，松手看它弹回来。回弹途中可以再抓住另一处。拖拽和音效无需联网，浏览器首次提取主体需要加载约 7.5 MB（旧版浏览器约 16 MB） 资源。
 
 ## 玩自己的图片
 

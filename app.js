@@ -116,11 +116,11 @@
     if (current.result) return toggleCut()
     operation = new AbortController()
     const { signal } = operation
-    progress.textContent = '正在加载模型，首次约 16 MB…'
+    progress.textContent = '正在准备抠图资源…'
     updateTools()
     try {
-      const result = await window.extractSubject(current.source, () => {
-        progress.textContent = '正在本地提取主体…'
+      const result = await window.extractSubject(current.source, percent => {
+        progress.textContent = percent < 100 ? '正在加载模型 ' + percent + '%' : '正在本地提取主体…'
       }, signal)
       if (!result) return showHint('没有识别到清晰的主体，试试背景更简单的图片')
       const file = await png(result)

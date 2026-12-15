@@ -6,10 +6,36 @@
         importScripts(base + 'ort.wasm.min.js')
         ort.env.wasm.numThreads = 1
         ort.env.wasm.wasmPaths = base
-        const session = await ort.InferenceSession.create(base + 'u2netp.onnx', {
+        let received = 0
+        let lastPercent = -1
+        const compressed = typeof DecompressionStream === 'function'
+        const total = 4574861 + (compressed ? 2864351 : 11210254)
+        async function download(name) {
+          const response = await fetch(base + name, { cache: 'force-cache' })
+          if (!response.ok) throw new Error(name + ' HTTP ' + response.status)
+          const reader = response.body.getReader()
+          const parts = []
+          while (true) {
+            const { done, value } = await reader.read()
+            if (done) break
+            parts.push(value)
+            received += value.length
+            const percent = Math.min(100, Math.floor(100 * received / total))
+            if (percent !== lastPercent) self.postMessage({ percent })
+            lastPercent = percent
+          }
+          return new Blob(parts)
+        }
+        const [model, runtime] = await Promise.all([
+          download('u2netp.onnx'),
+          download(compressed ? 'ort-wasm.gz' : 'ort-wasm-simd-threaded.wasm')
+        ])
+        const stream = compressed ? runtime.stream().pipeThrough(new DecompressionStream('gzip')) : runtime.stream()
+        ort.env.wasm.wasmBinary = new Uint8Array(await new Response(stream).arrayBuffer())
+        const session = await ort.InferenceSession.create(new Uint8Array(await model.arrayBuffer()), {
           executionProviders: ['wasm']
         })
-        self.postMessage('ready')
+        self.postMessage({ percent: 100 })
         const input = new ort.Tensor('float32', rgb, [1, 3, 320, 320])
         const output = session.outputNames[0]
         const result = await session.run({ [session.inputNames[0]]: input }, [output])
@@ -20,7 +46,7 @@
     }
   }
 
-  function predict(rgb, onReady, signal) {
+  function predict(rgb, onProgress, signal) {
     const root = location.protocol === 'file:' ? 'https://marvin-season.github.io/jelly-lab/' : location.href
     const base = new URL('assets/', root).href
     const url = URL.createObjectURL(new Blob(['(', infer.toString(), ')()'], { type: 'text/javascript' }))
@@ -28,11 +54,11 @@
     let timer
     return new Promise((resolve, reject) => {
       worker = new Worker(url)
-      timer = setTimeout(() => reject(new Error('timeout')), 120000)
+      timer = setTimeout(() => reject(new Error('timeout')), 300000)
       signal.onabort = () => reject(signal.reason)
       worker.onerror = reject
       worker.onmessage = ({ data }) => {
-        if (data === 'ready') onReady()
+        if (data.percent != null) onProgress(data.percent)
         else if (data.error) reject(new Error(data.error))
         else resolve(data)
       }
@@ -45,7 +71,7 @@
     })
   }
 
-  window.extractSubject = async function (source, onReady, signal) {
+  window.extractSubject = async function (source, onProgress, signal) {
     const preview = document.createElement('canvas')
     preview.width = preview.height = 320
     const ctx = preview.getContext('2d', { willReadFrequently: true })
@@ -65,7 +91,7 @@
       rgb[i + size] = (pixels[i * 4 + 1] / peak - 0.456) / 0.224
       rgb[i + 2 * size] = (pixels[i * 4 + 2] / peak - 0.406) / 0.225
     }
-    const alpha = await predict(rgb, onReady, signal)
+    const alpha = await predict(rgb, onProgress, signal)
     let low = 1
     let high = 0
     for (const value of alpha) {
