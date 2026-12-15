@@ -11,6 +11,11 @@
   const elasticity = byId('elasticity')
   const engine = window.createJelly(canvas)
 
+  const cut = byId('cut')
+  const progress = byId('progress')
+  const remember = window.createLibrary((file, name, subject) => loadImage([file], name, subject), showHint)
+  let current
+  let operation
   let aspect = 0
   let requestId = 0
   let noticeTimer
@@ -65,21 +70,120 @@
     showHint()
   }
 
+  function updateTools() {
+    const label = cut.querySelector('span')
+    progress.hidden = !operation
+    cut.disabled = !current || current.extracted
+    byId('save').disabled = !current || !!operation
+    if (operation) label.textContent = '取消提取'
+    else if (current?.extracted) label.textContent = '已提取'
+    else if (current?.showCut) label.textContent = '查看原图'
+    else if (current?.result) label.textContent = '查看主体'
+    else label.textContent = '提取主体'
+  }
+
+  function cancel() {
+    operation?.abort()
+    operation = null
+    updateTools()
+  }
+
+  function select(source, name, sample, extracted = false) {
+    display(source, sample)
+    current = { source, name, sample, extracted, showCut: false }
+    canvas.classList.toggle('subject', extracted)
+    updateTools()
+  }
+
+  function toggleCut() {
+    current.showCut = !current.showCut
+    display(current.showCut ? current.result : current.source, current.sample)
+    canvas.classList.toggle('subject', current.showCut)
+    updateTools()
+  }
+
+  const png = source => new Promise((resolve, reject) => {
+    source.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG 编码失败')), 'image/png')
+  })
+
+  function pngName() {
+    const base = current.name.replace(/\.[^.]+$/, '')
+    return base + (current.showCut ? '-主体.png' : '.png')
+  }
+
+  cut.onclick = async () => {
+    if (operation) return cancel()
+    if (current.result) return toggleCut()
+    operation = new AbortController()
+    const { signal } = operation
+    progress.textContent = '正在加载模型，首次约 16 MB…'
+    updateTools()
+    try {
+      const result = await window.extractSubject(current.source, () => {
+        progress.textContent = '正在本地提取主体…'
+      }, signal)
+      if (!result) return showHint('没有识别到清晰的主体，试试背景更简单的图片')
+      const file = await png(result)
+      if (signal.aborted) return
+      current.result = result
+      current.png = file
+      toggleCut()
+      remember(result, file, pngName(), true)
+      showHint('已去除背景，可以拖动角色或下载 PNG')
+    } catch (error) {
+      if (!signal.aborted) {
+        console.error(error)
+        showHint('提取失败，请检查网络并使用新版浏览器重试')
+      }
+    } finally {
+      if (!signal.aborted) {
+        operation = null
+        updateTools()
+      }
+    }
+  }
+
+  byId('save').onclick = async () => {
+    const link = document.createElement('a')
+    link.download = pngName()
+    try {
+      // 下载静态原图或抠图，避免使用交互画布缩小后的尺寸。
+      let file = current.showCut && current.png
+      if (!file) {
+        const source = current.source
+        const exportCanvas = document.createElement('canvas')
+        exportCanvas.width = source.naturalWidth || source.width
+        exportCanvas.height = source.naturalHeight || source.height
+        exportCanvas.getContext('2d').drawImage(source, 0, 0)
+        file = await png(exportCanvas)
+      }
+      link.href = URL.createObjectURL(file)
+      document.body.append(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    } catch {
+      showHint('无法导出 PNG，请尝试尺寸较小的图片')
+    }
+  }
+
   function restoreDemo() {
     requestId++
+    cancel()
     if (typeof window.createDemo !== 'function') {
       demo.hidden = true
       showHint()
       return
     }
     try {
-      display(window.createDemo(), true)
+      select(window.createDemo(), 'Jelly Lab', true)
     } catch {
       showHint('示例加载失败，请上传图片')
     }
   }
 
-  async function loadImage(files) {
+  async function loadImage(files, savedName, extracted = false) {
+    cancel()
     const id = ++requestId
     const file = Array.from(files).find(item => item.type.startsWith('image/') || !item.type)
     if (!file) {
@@ -92,7 +196,11 @@
       const image = new Image()
       image.src = url
       await image.decode()
-      if (id === requestId) display(image, false)
+      if (id !== requestId) return
+      cancel()
+      const name = savedName || file.name || '图片'
+      select(image, name, false, extracted)
+      if (!savedName) remember(image, file, name, false)
     } catch {
       if (id === requestId) showHint('无法读取这张图片，请换一张试试')
     } finally {
@@ -110,7 +218,7 @@
 
   window.addEventListener('paste', event => {
     const files = event.clipboardData?.files
-    if (!files?.length) return
+    if (!files?.length || byId('library').open) return
     event.preventDefault()
     loadImage(files)
   })

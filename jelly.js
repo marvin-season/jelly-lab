@@ -330,6 +330,7 @@
       event.preventDefault()
       held = { ...p, id: event.pointerId, time: performance.now(), dx: 0, dy: 0, vx: 0, vy: 0 }
       canvas.setPointerCapture(event.pointerId)
+      window.jellySound?.(0)
     }
 
     function move(event) {
@@ -362,6 +363,10 @@
       pull.vy *= inertia
       pull.time = performance.now()
       if (pull.dx || pull.dy || pull.vx || pull.vy) {
+        if (event.type === 'pointerup') {
+          const distance = Math.hypot(pull.dx, pull.dy) / Math.min(mesh.width, mesh.height)
+          if (distance > 0.005) window.jellySound?.(Math.min(1, distance * 3))
+        }
         rebounds.unshift(pull)
         if (rebounds.length > 3) rebounds.pop()
       }
