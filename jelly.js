@@ -214,7 +214,7 @@
     return Math.hypot(pull.dx, pull.dy, pull.vx / 20, pull.vy / 20) > 0.08
   }
 
-  window.createJelly = function createJelly(canvas) {
+  window.createJelly = function createJelly(canvas, onFrame) {
     const output = canvas.getContext('2d')
     let gpu = createGPU()
     let drawCPU
@@ -240,6 +240,7 @@
       rebounds = rebounds.filter(pull => advance(pull, now, elasticity))
       if (!held && !rebounds.length) {
         copy(original.canvas)
+        onFrame?.(now, true)
         return
       }
 
@@ -260,6 +261,7 @@
         drawCPU ??= createCPU(mesh, original, output)
         drawCPU()
       }
+      if (rebounds.length || held?.dx || held?.dy) onFrame?.(now, false)
       if (rebounds.length) schedule()
     }
 

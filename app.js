@@ -9,7 +9,8 @@
   const demo = byId('demo')
   const range = byId('range')
   const elasticity = byId('elasticity')
-  const engine = window.createJelly(canvas)
+  const recorder = window.createRecorder(canvas, () => engine.reset(), showHint)
+  const engine = window.createJelly(canvas, recorder.frame)
 
   const cut = byId('cut')
   const progress = byId('progress')
@@ -40,6 +41,7 @@
     range.value = range.defaultValue
     elasticity.value = elasticity.defaultValue
     syncOptions()
+    recorder.cancel()
     engine.reset()
     showHint('已重置')
   })
@@ -59,6 +61,7 @@
     const width = source.naturalWidth || source.width
     const height = source.naturalHeight || source.height
     if (!width || !height) throw new Error('图片尺寸无效')
+    recorder.cancel()
     engine.setSource(source)
     aspect = width / height
     stage.style.setProperty('--aspect', aspect)
@@ -75,6 +78,7 @@
     progress.hidden = !operation
     cut.disabled = !current || current.extracted
     byId('save').disabled = !current || !!operation
+    byId('record').disabled = !current || !!operation
     if (operation) label.textContent = '取消提取'
     else if (current?.extracted) label.textContent = '已提取'
     else if (current?.showCut) label.textContent = '查看原图'
@@ -112,6 +116,7 @@
   }
 
   cut.onclick = async () => {
+    recorder.cancel()
     if (operation) return cancel()
     if (current.result) return toggleCut()
     operation = new AbortController()
@@ -218,7 +223,7 @@
 
   window.addEventListener('paste', event => {
     const files = event.clipboardData?.files
-    if (!files?.length || byId('library').open) return
+    if (!files?.length || document.querySelector('dialog[open]')) return
     event.preventDefault()
     loadImage(files)
   })
@@ -236,7 +241,7 @@
   window.addEventListener('drop', event => {
     event.preventDefault()
     stage.classList.remove('dragging')
-    loadImage(event.dataTransfer.files)
+    if (!document.querySelector('dialog[open]')) loadImage(event.dataTransfer.files)
   })
 
   syncOptions()

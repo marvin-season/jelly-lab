@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff9ef">
   <title>Jelly Lab · 果冻实验室</title>
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer src="jelly.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script defer src="jelly.js?v=4"></script>
   <script defer src="demo.js"></script>
   <script defer src="cutout.js?v=3"></script>
   <script defer src="library.js"></script>
   <script defer src="sound.js"></script>
-  <script defer src="app.js?v=3"></script>
+  <script defer src="assets/gifenc.js"></script>
+  <script defer src="recorder.js"></script>
+  <script defer src="app.js?v=4"></script>
 </head>
 <body>
   <main>
@@ -128,11 +130,27 @@
               下载 PNG
             </button>
           </div>
+          <button id="record" type="button" aria-describedby="record-info">
+            <span class="dot" aria-hidden="true"></span><span id="record-label">录制 GIF</span>
+          </button>
+          <p id="record-info" role="status" hidden></p>
           <p id="progress" role="status" hidden></p>
         </div>
       </section>
     </div>
   </main>
+  <dialog id="gif-preview" aria-labelledby="gif-title">
+    <form method="dialog">
+      <h2 id="gif-title">GIF 预览</h2>
+      <button aria-label="关闭预览">×</button>
+    </form>
+    <img alt="刚刚录制的果冻动画">
+    <p id="gif-details"></p>
+    <div class="gif-actions">
+      <button type="button" id="again">重新录制</button>
+      <a id="download-gif" download="jelly.gif">下载 GIF</a>
+    </div>
+  </dialog>
   <dialog id="library" aria-labelledby="library-title">
     <form method="dialog">
       <h2 id="library-title">历史记录</h2>

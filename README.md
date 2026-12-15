@@ -16,6 +16,12 @@
 
 页面在本机通过 Web Worker 运行 [U²-Net 小型模型](https://github.com/xuebinqin/U-2-Net)（[rembg 发布的 ONNX 文件](https://github.com/danielgatis/rembg/releases/tag/v0.0.0)，[Apache 2.0](assets/U2Net-LICENSE.txt)）与 [ONNX Runtime Web 1.22.0](https://github.com/microsoft/onnxruntime/tree/v1.22.0)（[MIT](assets/ONNX-Runtime-LICENSE.txt)，[第三方声明](assets/ThirdPartyNotices.txt)）。通过文件直接打开时，抠图资源从项目的 GitHub Pages 站点加载。通过 HTTP 访问时，资源由当前站点提供。
 
+## 把拖拽录成 GIF
+
+点「录制 GIF」后拖动图片。首次拖动开始计时，松手回弹结束时自动弹出预览。可以趁回弹时连续拖动，也可以点「结束录制」提前结束。预览中可下载或重新录制。换图、提取主体、重置或打开历史记录会取消当前录制。
+
+动画在浏览器中用 [gifenc 1.0.3](https://github.com/mattdesl/gifenc)（[MIT](assets/gifenc-LICENSE.md)）编码。单次最多录 6 秒，长边最多 480 像素，约每秒 20 帧，循环播放。只录图片，不录鼠标、按钮或音效。GIF 只支持全透明和不透明，半透明边缘会简化。
+
 ## 音效和历史
 
 - 点击顶部喇叭开关抓取和松手时的音效。浏览器会记住静音选择。
